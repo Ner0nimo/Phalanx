@@ -427,13 +427,15 @@ Provide editor overlays and machine-readable queries for nav cells/regions and m
 
 ## 8. Territory, supply, and operational warfare
 
-*[Deferred to M2] — not an M1 commitment; validated by issues #14/#15 and the M2 exit criteria.*
+*[Provisional] — M1 is complete (2026-12-18); the minimal M2 rules are proposed in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) (pending acceptance) and implemented by #106/#107; validated by the M2 exit criteria.*
 
 ### 8.1 Region graph
 
 Maps may define a region graph independently of the movement grid. Nodes represent strategic areas or objectives; edges represent strategic adjacency, routes, or connections. The graph supports AI planning, front-line analysis, control propagation, and logistics.
 
 The region graph must not be treated as a substitute for actual pathfinding. Strategic adjacency does not guarantee a unit can physically traverse the terrain.
+
+The minimal M2 region-graph schema (circle regions, versioned static map content, adjacency edges with a supply-route flag) and capture rule (timed progress without decay) are proposed in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) §1–§2.
 
 ### 8.2 Control and front lines
 
@@ -446,6 +448,8 @@ Expose front-line analysis as a derived system. Do not store a manually editable
 Represent supply infrastructure and routes as a graph or graph-like network with explicit capacity and cost. The initial gameplay model may simplify calculations, but must support source-to-consumer reachability, capacity bottlenecks, ownership and contest/disruption, route cost and distance, supply status and reason codes, scheduled recomputation and incremental updates, visualization and AI queries.
 
 Supply must have a defined gameplay effect before being enabled: for example, reinforcement availability, production throughput, unit effectiveness, or resource delivery. Avoid adding a purely decorative supply overlay.
+
+The minimal M2 supply rule (binary reachability over controlled route edges + bottleneck capacity, with reinforcement-delivery gating as the gameplay effect) is proposed in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) §4.
 
 ### 8.4 Reinforcement and production flow
 
@@ -809,7 +813,7 @@ ADR index (remaining entries are created as their decisions land):
 - [0003-ecs-selection.md](docs/adr/0003-ecs-selection.md) (accepted as an initial spike selection; production commitment deferred to M3 validation)
 - [0004-rendering-backend.md](docs/adr/0004-rendering-backend.md) (accepted for the production prototype; headed GPU validation is a recorded follow-up)
 - 0005-navigation-and-formation-model.md *(planned; #110, #114, #115 — file does not exist yet)*
-- 0006-territory-and-supply-model.md *(planned; #14, #15, #106, #107 — file does not exist yet)*
+- [0006-territory-and-supply-model.md](docs/adr/0006-territory-and-supply-model.md) (proposed; minimal M2 region-control and supply rules answering #14, #15, to be implemented by #106, #107)
 - 0007-map-and-save-format.md *(planned; #118, #120 — file does not exist yet)*
 - 0008-agent-command-protocol.md *(planned; #121 — file does not exist yet)*
 - [0009-phase-schedule-cadence-and-access.md](docs/adr/0009-phase-schedule-cadence-and-access.md) (accepted; phase-ordering invariants justified by real systems, deterministic system cadence, access contract and deferred parallel path)
@@ -934,8 +938,8 @@ These are intentionally open and must be resolved with prototypes, design tests,
 
 - Final setting, factions, unit roster, and visual identity.
 - Exact resource model and strategic value of regions.
-- Exact supply rules and degree of logistics simulation.
-- Capture/control rules and front-line presentation.
+- Exact supply rules and degree of logistics simulation — minimal rule proposed in ADR-0006 §4 (pending acceptance); deeper logistics simulation remains open.
+- Capture/control rules and front-line presentation — minimal capture rule proposed in ADR-0006 §2–§3 (pending acceptance); front-line presentation remains open (#117).
 - Final tick rate and numeric representation.
 - Cross-platform determinism target.
 - wgpu vs ash.
