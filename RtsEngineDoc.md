@@ -13,7 +13,7 @@ This document is both a game-design direction and an engineering contract for hu
 - **[Stable contract]** — binding, validated architecture: §3 invariants, the §6 simulation model and §6.1 phase schedule, the internal command-ingress contract in §12, replay/hash contracts in §13.2–§13.3, and the process gates in §15–§17. Accepted ADRs are ADR-0001…ADR-0004, ADR-0009, and ADR-0010. Durable savegames and the external agent/editor protocol are not yet implemented.
 - **[Provisional]** — subsystem design the M1 vertical slice has not yet validated. Each provisional section names the milestone/issue that will validate it. Do not treat these as implementation commitments.
 - **[Deferred]** — explicitly out of scope for the current milestone; listed so it is not mistaken for planned work.
-- §18 milestones are the implementation baseline, and **M1 is the immediate baseline** until its exit criteria pass.
+- §18 milestones are the implementation baseline. **M1's exit criteria passed on 2026-12-18 (see §18); M2 is the immediate baseline.**
 
 ---
 
@@ -829,7 +829,7 @@ Use `AGENTS.md` for contributor-facing documentation and dependency-handling pro
 
 ## 18. Milestones and acceptance criteria
 
-*Baseline ordering; **M1 is the immediate implementation baseline** until its exit criteria pass (issue #31).*
+*Baseline ordering. **M1's exit criteria passed on 2026-12-18 (see M1 below); M2 is the immediate implementation baseline** (issue #31).*
 
 Milestones are capability gates, not calendar promises. Do not start broad content production before technical risks are proven.
 
@@ -846,22 +846,24 @@ Milestones are capability gates, not calendar promises. Do not start broad conte
 
 ### M1 — First playable vertical slice
 
-**This is the immediate implementation baseline (issue #31): current work proceeds against these requirements and the Crossing scenario until the M1 exit criteria pass; M2+ sections above are not commitments.**
+**Exit criteria passed 2026-12-18. M1 is complete; M2 is the immediate implementation baseline (issue #31).**
 
 - Small 3D battlefield and camera (implemented, issue #104: depth-tested 3D presentation of the Crossing battle with a perspective camera — see §11.4).
-- Two teams and a small set of unit definitions.
-- Selection and basic command feedback.
-- Move and attack-move orders.
-- Global pathfinding and basic local avoidance.
-- Basic combat and destruction.
-- Headless execution of the same scenario.
-- Command recording, replay, and state hashing.
+- Two teams and a small set of unit definitions (implemented; `docs/vertical-slice-scenario.md` §3).
+- Selection and basic command feedback (implemented, #90–#95).
+- Move and attack-move orders (implemented).
+- Global pathfinding and basic local avoidance (implemented).
+- Basic combat and destruction (implemented).
+- Headless execution of the same scenario (implemented).
+- Command recording, replay, and state hashing (implemented).
 
-The concrete scenario ("Crossing assault") and its headless acceptance test are specified in [docs/vertical-slice-scenario.md](docs/vertical-slice-scenario.md). The player interaction prototype is substantially implemented (#90–#95), but M1 is not complete while the minimal 3D presentation requirement remains open (#104).
+The concrete scenario ("Crossing assault") and its headless acceptance test are specified in [docs/vertical-slice-scenario.md](docs/vertical-slice-scenario.md). All requirements above are implemented: the interaction prototype (#90–#95), the minimal 3D presentation (#104), and the temporal render-output contract (#97).
 
-**Exit:** a complete small battle can be played, recorded, and reproduced in headless mode with matching state hashes on the same supported build/platform.
+**Exit:** a complete small battle can be played, recorded, and reproduced in headless mode with matching state hashes on the same supported build/platform. **Met on 2026-12-18** (Linux x86_64, stable Rust): `cargo test --workspace` passes, including the six `crossing_assault` acceptance tests — Team A wins within 2000 ticks, replay reproduces identical per-tick hashes, an altered command diverges at its target tick, two independent runs are bit-identical, snapshot/restore continues the run identically, and content-identity mismatch is rejected — and the headless smoke run (`--headless --ticks 2000 --seed 42`) completes with a canonical digest. `cargo fmt --check` and `cargo clippy --workspace --all-targets -- -D warnings` also pass. Interactive graphical play is implemented (#90–#95, #104) and CI-verified through the offscreen path; hands-on desktop play and the Windows target are covered by CI, not by this verification. The FSR native-integration spike (#96) is not an M1 exit criterion; it is timeboxed as the architectural gate for the M2 production renderer (#98) — see the proposal on #96.
 
 ### M2 — Operational RTS foundation
+
+**This is the immediate implementation baseline as of 2026-12-18.** Work proceeds design-first: the #14/#15 design contracts land before the #106–#113 implementation issues that build on them (sequence tracked in the pinned roadmap issue #134).
 
 - Squads/formations and group orders (#110).
 - Region graph and capture/control loop (#14, #106).

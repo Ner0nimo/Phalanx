@@ -1,8 +1,8 @@
 # Phalanx
 
-Phalanx is an original large-scale real-time strategy game and engine prototype written in Rust. The project is past its initial headless-runtime bootstrap: it now has a deterministic CPU-authoritative simulation, a movement/combat vertical slice, replay and state-hash infrastructure, and an interactive graphical battle prototype.
+Phalanx is an original large-scale real-time strategy game and engine prototype written in Rust. The project has completed its M1 first playable vertical slice (exit criteria met 2026-12-18, see [RtsEngineDoc.md](RtsEngineDoc.md) §18): it has a deterministic CPU-authoritative simulation, a movement/combat vertical slice, replay and state-hash infrastructure, and an interactive graphical battle prototype.
 
-The current graphical renderer is still an early presentation prototype. It uses wgpu/winit and 2D orthographic debug geometry for the Crossing battle; it is not yet the production 3D/PBR renderer. The next rendering steps are tracked in [#104](https://github.com/Ner0nimo/Phalanx/issues/104), [#98](https://github.com/Ner0nimo/Phalanx/issues/98), and [#96–#102](https://github.com/Ner0nimo/Phalanx/issues).
+The current graphical renderer is still an early presentation prototype. It uses wgpu/winit with a depth-tested 3D scene (ground, obstacles, team-colored unit boxes, perspective camera) and a temporal render-output contract (render-scale separation, motion vectors, camera jitter, history lifecycle); it is not yet the production 3D/PBR renderer. The next rendering steps are tracked in [#98](https://github.com/Ner0nimo/Phalanx/issues/98), [#96](https://github.com/Ner0nimo/Phalanx/issues/96), and [#99–#102](https://github.com/Ner0nimo/Phalanx/issues).
 
 ## Current capabilities
 
@@ -85,4 +85,4 @@ This exercises offscreen rendering and pixel verification when an adapter is ava
 - [docs/adr/](docs/adr/) — accepted architecture decisions and technical constraints.
 - [docs/ISSUE_LABELS.md](docs/ISSUE_LABELS.md) — issue type, priority, area, and phase conventions.
 
-The immediate work is to finish the M1 3D presentation proof, then build the operational RTS systems in M2 before scaling/content/product-readiness work in M3–M5.
+M1 is complete. The immediate work is the M2 operational RTS systems — design-first (#14/#15 design contracts, then the #106–#113 implementation issues) — before scaling/content/product-readiness work in M3–M5. The now/next/later sequence is tracked in the pinned roadmap issue [#134](https://github.com/Ner0nimo/Phalanx/issues/134).
