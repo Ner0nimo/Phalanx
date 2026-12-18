@@ -1,6 +1,6 @@
 # ADR-0006: Territory and Supply Model — Minimal M2 Rules
 
-- **Status:** Proposed (pending review; not binding until accepted)
+- **Status:** Accepted (2026-12-18; proposed in PR #136, accepted on maintainer review)
 - **Date:** 2026-12-18
 - **Related:** [RtsEngineDoc.md](../../RtsEngineDoc.md) §2.2–§2.3 (gameplay model), §6.1 (tick schedule), §8 (territory, supply, operational warfare), §17.2, §20 (open decisions); [ADR-0001](0001-authoritative-simulation.md) (authoritative simulation and determinism), [ADR-0002](0002-determinism-and-numeric-model.md) (numeric model), [ADR-0009](0009-phase-schedule-cadence-and-access.md) (phase schedule, cadence, system manifest); issues #14, #15 (design), #106, #107 (implementation), #108/#109 (production/buildings consumers).
 
