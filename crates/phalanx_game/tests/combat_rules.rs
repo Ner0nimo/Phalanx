@@ -13,8 +13,8 @@ use phalanx_core::simulation::{SimulationRunner, TickRate};
 use phalanx_navigation::Map;
 
 use phalanx_game::{
-    BattleCommand, BattleEvent, BattleWorld, CommandFailReason, Roster, SharedBattleWorld, UnitDef,
-    WeaponDef, slice_roster,
+    BattleCommand, BattleEvent, BattleWorld, CommandFailReason, RegionGraph, Roster,
+    SharedBattleWorld, UnitDef, WeaponDef, slice_roster,
 };
 
 const SEED: u64 = 0x00C0_FFEE;
@@ -35,14 +35,18 @@ fn runner_with(world: BattleWorld) -> (SimulationRunner<CommandPayload>, SharedB
 }
 
 fn world_for(roster: Roster) -> (SimulationRunner<CommandPayload>, SharedBattleWorld) {
-    runner_with(BattleWorld::new(
-        &empty_map(60.0),
-        1.0,
-        0.5,
-        TICK_RATE,
-        64,
-        roster,
-    ))
+    runner_with(
+        BattleWorld::new(
+            &empty_map(60.0),
+            1.0,
+            0.5,
+            TICK_RATE,
+            64,
+            roster,
+            RegionGraph::empty(),
+        )
+        .expect("empty region graph validates"),
+    )
 }
 
 fn spawn(

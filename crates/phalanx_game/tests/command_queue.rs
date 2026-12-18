@@ -7,7 +7,7 @@ use phalanx_core::entity::EntityId;
 use phalanx_core::simulation::{SimulationRunner, TickRate};
 use phalanx_navigation::Map;
 
-use phalanx_game::{BattleCommand, BattleWorld, SharedBattleWorld, slice_roster};
+use phalanx_game::{BattleCommand, BattleWorld, RegionGraph, SharedBattleWorld, slice_roster};
 
 const SEED: u64 = 0x9EED_0001;
 const TICK_RATE: u32 = 20;
@@ -26,7 +26,16 @@ fn setup() -> (
     EntityId,
 ) {
     let mut runner = SimulationRunner::new(TickRate::DEFAULT, SEED);
-    let world = BattleWorld::new(&empty_map(200.0), 1.0, 0.5, TICK_RATE, 64, slice_roster());
+    let world = BattleWorld::new(
+        &empty_map(200.0),
+        1.0,
+        0.5,
+        TICK_RATE,
+        64,
+        slice_roster(),
+        RegionGraph::empty(),
+    )
+    .expect("empty region graph validates");
     let shared = phalanx_game::register_battle_systems(&mut runner, world);
     let id = shared
         .borrow_mut()

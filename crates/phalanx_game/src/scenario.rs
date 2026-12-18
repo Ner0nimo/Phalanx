@@ -9,6 +9,9 @@ use phalanx_navigation::crossing_map;
 
 use crate::defs::slice_roster;
 use crate::system::{SharedBattleWorld, register_battle_systems};
+use crate::territory::{
+    DEFAULT_CAPTURE_TICKS, REGION_GRAPH_VERSION, Region, RegionEdge, RegionGraph, RegionId,
+};
 use crate::world::BattleWorld;
 
 /// Team A (player side) id; `ActorId(1)` issues its commands.
@@ -39,7 +42,54 @@ pub const AUTONOMOUS_PAD_A: (f32, f32) = (90.0, 100.0);
 /// Team B spawn pad center for the autonomous battle (issue #64): (110, 100).
 pub const AUTONOMOUS_PAD_B: (f32, f32) = (110.0, 100.0);
 
-/// Builds the battle world over the Crossing map with the slice roster.
+/// The Crossing scenario's strategic region graph (ADR-0006 §1; issue #106):
+/// three circle regions — the west approach, the chokepoint lane, and the
+/// east approach — with supply-route edges through the chokepoint. Static
+/// scenario content, canonical-hashed as content identity like the map.
+#[must_use]
+pub fn crossing_region_graph() -> RegionGraph {
+    RegionGraph {
+        version: REGION_GRAPH_VERSION,
+        capture_ticks: DEFAULT_CAPTURE_TICKS,
+        regions: vec![
+            Region {
+                id: RegionId(1),
+                center: SPAWN_PAD_A,
+                radius_m: 20.0,
+                name: "West approach".to_owned(),
+            },
+            Region {
+                id: RegionId(2),
+                center: (100.0, 100.0),
+                radius_m: 45.0,
+                name: "Chokepoint".to_owned(),
+            },
+            Region {
+                id: RegionId(3),
+                center: SPAWN_PAD_B,
+                radius_m: 20.0,
+                name: "East approach".to_owned(),
+            },
+        ],
+        edges: vec![
+            RegionEdge {
+                a: RegionId(1),
+                b: RegionId(2),
+                supply_route: true,
+                capacity: 10,
+            },
+            RegionEdge {
+                a: RegionId(2),
+                b: RegionId(3),
+                supply_route: true,
+                capacity: 10,
+            },
+        ],
+    }
+}
+
+/// Builds the battle world over the Crossing map with the slice roster and
+/// region graph.
 #[must_use]
 pub fn battle_world() -> BattleWorld {
     BattleWorld::new(
@@ -49,7 +99,9 @@ pub fn battle_world() -> BattleWorld {
         TickRate::DEFAULT.ticks_per_second(),
         SCENARIO_PLANNER_BUDGET,
         slice_roster(),
+        crossing_region_graph(),
     )
+    .expect("Crossing scenario content validates")
 }
 
 /// Registers the battle systems on a runner and returns the shared world.

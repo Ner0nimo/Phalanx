@@ -56,7 +56,7 @@ pub const DEFAULT_TICKS_PER_SECOND: u32 = 20;
 /// issue #37; schema 7: same-tick application order is the stable arbitration
 /// key, not command-ID/arrival order, issue #42).
 /// Older-schema replays are rejected at the boundary (issue #30).
-pub const SIMULATION_SCHEMA_VERSION: u32 = 7;
+pub const SIMULATION_SCHEMA_VERSION: u32 = 8;
 
 /// The fixed simulation rate. This configures simulation time, not wall-clock
 /// scheduling: the runner itself never reads the clock.
