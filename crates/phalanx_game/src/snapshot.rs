@@ -6,9 +6,10 @@
 use phalanx_core::entity::EntityId;
 use phalanx_navigation::map::Map;
 use phalanx_render::snapshot::{
-    EntityCategory, ObstacleShape, RenderEntity, RenderSnapshot, RenderSpace,
+    EntityCategory, ObstacleShape, RenderEntity, RenderRegion, RenderSnapshot, RenderSpace,
 };
 
+use crate::territory::RegionControl;
 use crate::world::BattleWorld;
 
 /// Extracts the render snapshot of `world` at `tick` from `map`'s static
@@ -68,10 +69,30 @@ pub fn extract_snapshot_selected(
             ],
         })
         .collect();
+    // Strategic regions with derived control state (issue #106): read-only
+    // exposure for presentation/debug visualization, ascending region id.
+    let regions = world
+        .region_graph()
+        .sorted_regions()
+        .iter()
+        .map(|region| {
+            let control = world.region_control(region.id);
+            RenderRegion {
+                center: [region.center.0, region.center.1],
+                radius_m: region.radius_m,
+                controlling_team: match control {
+                    RegionControl::Controlled(team) => Some(team),
+                    _ => None,
+                },
+                contested: control == RegionControl::Contested,
+            }
+        })
+        .collect();
     RenderSnapshot {
         tick,
         entities,
         obstacles,
+        regions,
     }
 }
 

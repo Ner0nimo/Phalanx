@@ -8,6 +8,8 @@ use phalanx_core::hash::{
     CanonicalDecode, CanonicalError, CanonicalReader, CanonicalSerialize, CanonicalSink,
 };
 
+use crate::territory::RegionId;
+
 /// Why a battle command failed (observable, structured).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CommandFailReason {
@@ -97,6 +99,16 @@ pub enum BattleEvent {
         /// The tick of failure.
         tick: u64,
     },
+    /// A region changed control to the given team (ADR-0006 §2;
+    /// issue #106).
+    RegionCaptured {
+        /// The captured region.
+        region: RegionId,
+        /// The team that now controls it.
+        team: u64,
+        /// The tick the transition applied.
+        tick: u64,
+    },
 }
 
 impl CanonicalSerialize for BattleEvent {
@@ -130,6 +142,12 @@ impl CanonicalSerialize for BattleEvent {
                 reason.write_canonical(sink);
                 sink.write_u64(*tick);
             }
+            Self::RegionCaptured { region, team, tick } => {
+                sink.write_u32(4);
+                region.write_canonical(sink);
+                sink.write_u64(*team);
+                sink.write_u64(*tick);
+            }
         }
     }
 }
@@ -154,6 +172,11 @@ impl CanonicalDecode for BattleEvent {
             3 => Ok(Self::CommandFailed {
                 unit: CanonicalDecode::read_canonical(reader)?,
                 reason: CanonicalDecode::read_canonical(reader)?,
+                tick: reader.read_u64()?,
+            }),
+            4 => Ok(Self::RegionCaptured {
+                region: CanonicalDecode::read_canonical(reader)?,
+                team: reader.read_u64()?,
                 tick: reader.read_u64()?,
             }),
             other => Err(CanonicalError::UnknownTag(other)),

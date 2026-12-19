@@ -58,6 +58,21 @@ pub struct ObstacleShape {
     pub half_size: [f32; 2],
 }
 
+/// A strategic region as presentation-only data (issue #106; debug
+/// visualization is ADR-0006 §6 follow-on work — exposure only for now).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RenderRegion {
+    /// Center (x, z) in meters.
+    pub center: [f32; 2],
+    /// Radius in meters.
+    pub radius_m: f32,
+    /// Controlling team, if the region is controlled (None = neutral or
+    /// contested).
+    pub controlling_team: Option<u64>,
+    /// Whether the region is currently contested.
+    pub contested: bool,
+}
+
 /// A presentation-only snapshot of the visible world at one tick.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RenderSnapshot {
@@ -67,6 +82,8 @@ pub struct RenderSnapshot {
     pub entities: Vec<RenderEntity>,
     /// Static obstacles.
     pub obstacles: Vec<ObstacleShape>,
+    /// Strategic regions with their derived control state (issue #106).
+    pub regions: Vec<RenderRegion>,
 }
 
 impl RenderSnapshot {
@@ -241,6 +258,7 @@ mod tests {
                 center: [100.0, 60.0],
                 half_size: [2.0, 45.0],
             }],
+            regions: vec![],
         };
         let shapes = snapshot.shapes();
         assert_eq!(shapes.len(), 3);
@@ -299,6 +317,7 @@ mod tests {
                 },
             ],
             obstacles: vec![],
+            regions: vec![],
         };
         let plain = snapshot.shapes();
         assert_eq!(plain.len(), 2, "just the two unit rects");

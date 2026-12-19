@@ -1,7 +1,7 @@
-//! `SimulationSystem` glue for the battle world. Three systems share the
+//! `SimulationSystem` glue for the battle world. Five systems share the
 //! world (the runner is single-threaded, so `Rc<RefCell<_>>` stays
 //! deterministic); only `BattleSystem` carries canonical state, which covers
-//! the whole world (movement + combat + events + match outcome).
+//! the whole world (movement + combat + territory + events + match outcome).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -30,6 +30,19 @@ pub struct BattleMovementSystem {
 /// Resolves combat and owns the canonical state (runs in
 /// `Phase::ResolveCombat`).
 pub struct BattleSystem {
+    world: SharedBattleWorld,
+}
+
+/// Accumulates territory capture progress (runs in
+/// `Phase::ApplyDamageAndDeath`, ADR-0006 §2/§5; issue #106).
+pub struct TerritoryCaptureSystem {
+    world: SharedBattleWorld,
+}
+
+/// Applies territory control transitions (runs in
+/// `Phase::UpdateTerritorySupplyVisibility`, same tick as the capture
+/// progress that scheduled them, ADR-0006 §2; issue #106).
+pub struct TerritoryControlSystem {
     world: SharedBattleWorld,
 }
 
@@ -185,8 +198,82 @@ impl SimulationSystem<CommandPayload> for BattleSystem {
     }
 }
 
-/// Registers the three battle systems on a runner and returns the shared
-/// world handle for setup (spawning) and inspection.
+impl SimulationSystem<CommandPayload> for TerritoryCaptureSystem {
+    fn id(&self) -> SystemId {
+        SystemId("territory-capture")
+    }
+
+    fn phase(&self) -> Phase {
+        Phase::ApplyDamageAndDeath
+    }
+
+    fn order(&self) -> u64 {
+        0
+    }
+
+    fn name(&self) -> &'static str {
+        "territory-capture"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
+    fn run(
+        &mut self,
+        _ctx: &TickContext,
+        _simulation: &mut Simulation<CommandPayload>,
+        _phase: Phase,
+    ) -> Result<SystemOutput<CommandPayload>, SystemError> {
+        self.world.borrow_mut().step_capture_progress();
+        Ok(SystemOutput::default())
+    }
+}
+
+impl SimulationSystem<CommandPayload> for TerritoryControlSystem {
+    fn id(&self) -> SystemId {
+        SystemId("territory-control")
+    }
+
+    fn phase(&self) -> Phase {
+        Phase::UpdateTerritorySupplyVisibility
+    }
+
+    fn order(&self) -> u64 {
+        0
+    }
+
+    fn name(&self) -> &'static str {
+        "territory-control"
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
+    fn run(
+        &mut self,
+        ctx: &TickContext,
+        _simulation: &mut Simulation<CommandPayload>,
+        _phase: Phase,
+    ) -> Result<SystemOutput<CommandPayload>, SystemError> {
+        self.world
+            .borrow_mut()
+            .apply_control_transitions(ctx.tick());
+        Ok(SystemOutput::default())
+    }
+}
+
+/// Registers the battle systems on a runner and returns the shared world
+/// handle for setup (spawning) and inspection.
 pub fn register_battle_systems(
     runner: &mut SimulationRunner<CommandPayload>,
     world: BattleWorld,
@@ -204,6 +291,16 @@ pub fn register_battle_systems(
         .expect("unique system id");
     runner
         .register_system(BattleSystem {
+            world: world.clone(),
+        })
+        .expect("unique system id");
+    runner
+        .register_system(TerritoryCaptureSystem {
+            world: world.clone(),
+        })
+        .expect("unique system id");
+    runner
+        .register_system(TerritoryControlSystem {
             world: world.clone(),
         })
         .expect("unique system id");

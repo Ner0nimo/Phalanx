@@ -437,11 +437,15 @@ The region graph must not be treated as a substitute for actual pathfinding. Str
 
 The minimal M2 region-graph schema (circle regions, versioned static map content, adjacency edges with a supply-route flag) and capture rule (timed progress without decay) are defined in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) §1–§2.
 
+*Implemented in #106:* `phalanx_game::territory` provides the `RegionGraph` static content (stable `RegionId`s, circle regions, supply-route edges) with boundary validation (`RegionGraphError`, structured rejections) and authoring-order-independent canonical digests; the Crossing scenario carries a three-region graph (`crossing_region_graph`). Capture progress runs in `ApplyDamageAndDeath` and control transitions in `UpdateTerritorySupplyVisibility` (ADR-0006 §5), emitting typed `RegionCaptured` events; territory state is canonical (schema version 8) and replay/snapshot-identical.
+
 ### 8.2 Control and front lines
 
 A front line is derived from friendly/enemy influence, controlled regions, forces, and traversable connections. It may be approximated for UI and AI; authoritative facts remain region control, unit positions, ownership, and visibility.
 
 Expose front-line analysis as a derived system. Do not store a manually editable polyline as the source of truth.
+
+*Implemented in #106:* `BattleWorld::front_edges()` derives front edges on demand (endpoints controlled by different teams, or a contested endpoint); `region_state` / `region_neighbors` are machine-readable queries and render snapshots expose region control (`RenderSnapshot::regions`). Supply connectivity and reinforcement gating remain #107.
 
 ### 8.3 Supply network
 

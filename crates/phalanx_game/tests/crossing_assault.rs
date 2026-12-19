@@ -15,7 +15,8 @@ use phalanx_core::replay::{ReplayRecorder, ReplayRecording, replay_recording};
 use phalanx_core::simulation::{SimulationRunner, TickRate};
 use phalanx_game::events::BattleEvent;
 use phalanx_game::scenario::{
-    SCENARIO_SEED, TEAM_A, TEAM_B, crossing_assault_commands, setup_battle, spawn_team,
+    SCENARIO_SEED, TEAM_A, TEAM_B, crossing_assault_commands, crossing_region_graph, setup_battle,
+    spawn_team,
 };
 use phalanx_game::{SharedBattleWorld, slice_roster};
 use phalanx_navigation::crossing_map;
@@ -40,6 +41,10 @@ fn assault_content() -> BTreeMap<String, phalanx_core::hash::Digest> {
     BTreeMap::from([
         ("map".to_owned(), canonical_digest(&crossing_map())),
         ("roster".to_owned(), slice_roster().digest()),
+        (
+            "regions".to_owned(),
+            canonical_digest(&crossing_region_graph()),
+        ),
     ])
 }
 

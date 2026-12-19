@@ -9,12 +9,17 @@ use phalanx_core::command::{CommandEnvelope, CommandOutcome, CommandPayload};
 use phalanx_core::entity::{EntityAllocator, EntityId};
 use phalanx_core::hash::{
     CanonicalDecode, CanonicalError, CanonicalReader, CanonicalSerialize, CanonicalSink, Digest,
+    canonical_digest,
 };
 use phalanx_core::simulation::Simulation;
 use phalanx_navigation::{Map, MovementWorld};
 
 use crate::defs::{Roster, UnitDef};
 use crate::events::{BattleEvent, CommandFailReason};
+use crate::territory::{
+    PendingTransition, RegionControl, RegionGraph, RegionGraphError, RegionId, RegionStateView,
+    TerritoryState,
+};
 
 /// A battle command issued to a unit (slice spec §4). A new command replaces
 /// the unit's current one.
@@ -148,6 +153,11 @@ impl std::error::Error for BattleSpawnError {}
 pub struct BattleWorld {
     roster: Roster,
     roster_digest: Digest,
+    /// Static region graph content (ADR-0006 §1) and its content digest.
+    region_graph: RegionGraph,
+    region_graph_digest: Digest,
+    /// Authoritative territory runtime state (ADR-0006 §2).
+    pub territory: TerritoryState,
     /// Every team that has ever fielded a unit (a wiped team has no living
     /// units and would otherwise be indistinguishable from a team that never
     /// played; needed for the match-over condition).
@@ -166,8 +176,9 @@ pub struct BattleWorld {
 }
 
 impl BattleWorld {
-    /// Creates an empty battle world over `map` with the given roster.
-    #[must_use]
+    /// Creates an empty battle world over `map` with the given roster and
+    /// region graph. The region graph is validated at this content boundary
+    /// (ADR-0006 §1); invalid content is rejected with a structured error.
     pub fn new(
         map: &Map,
         cell_size_m: f32,
@@ -175,18 +186,36 @@ impl BattleWorld {
         tick_rate: u32,
         planner_budget: u32,
         roster: Roster,
-    ) -> Self {
+        region_graph: RegionGraph,
+    ) -> Result<Self, RegionGraphError> {
+        region_graph.validate(map)?;
         let roster_digest = roster.digest();
-        Self {
+        let region_graph_digest = canonical_digest(&region_graph);
+        Ok(Self {
             movement: MovementWorld::new(map, cell_size_m, inflate_m, tick_rate, planner_budget),
             roster,
             roster_digest,
+            region_graph,
+            region_graph_digest,
+            territory: TerritoryState::default(),
             teams: BTreeSet::new(),
             combat: BTreeMap::new(),
             events: Vec::new(),
             match_over: None,
             autonomous: false,
-        }
+        })
+    }
+
+    /// The static region graph content (ADR-0006 §1).
+    #[must_use]
+    pub const fn region_graph(&self) -> &RegionGraph {
+        &self.region_graph
+    }
+
+    /// Region graph content digest.
+    #[must_use]
+    pub fn region_graph_digest(&self) -> Digest {
+        self.region_graph_digest.clone()
     }
 
     /// The roster.
@@ -247,6 +276,154 @@ impl BattleWorld {
     #[must_use]
     pub fn teams(&self) -> &BTreeSet<u64> {
         &self.teams
+    }
+
+    /// Accumulates capture progress for the current tick (called in
+    /// `Phase::ApplyDamageAndDeath`, ADR-0006 §2): per region, in ascending
+    /// region-id order, count the teams with living units inside the circle
+    /// and apply the capture rule — sole presence accumulates progress for
+    /// the leading team (a leading-team change resets progress to 0), both
+    /// teams present freeze progress and schedule a `Contested` transition,
+    /// no presence changes nothing (no decay). Completed captures schedule a
+    /// transition applied in the territory phase of the same tick.
+    pub fn step_capture_progress(&mut self) {
+        if self.region_graph.regions.is_empty() {
+            return;
+        }
+        // Presence pass (immutable borrows), regions in ascending id order.
+        let mut presence: Vec<(RegionId, BTreeSet<u64>)> = Vec::new();
+        for region in self.region_graph.sorted_regions() {
+            let mut present = BTreeSet::new();
+            for (id, state) in &self.combat {
+                let Some(unit) = self.movement.unit(*id) else {
+                    continue;
+                };
+                let dx = unit.position.0 - region.center.0;
+                let dz = unit.position.1 - region.center.1;
+                if dx * dx + dz * dz <= region.radius_m * region.radius_m {
+                    present.insert(state.team);
+                }
+            }
+            presence.push((region.id, present));
+        }
+        // Rule pass (mutates territory state only).
+        let capture_ticks = self.region_graph.capture_ticks;
+        for (region_id, present) in presence {
+            match present.len() {
+                0 => {}
+                1 => {
+                    let team = *present.iter().next().expect("one team present");
+                    if self.territory.control_of(region_id) == RegionControl::Controlled(team) {
+                        continue;
+                    }
+                    let progress = self.territory.progress.entry(region_id).or_default();
+                    if progress.leading_team != Some(team) {
+                        progress.leading_team = Some(team);
+                        progress.ticks = 0;
+                    } else {
+                        progress.ticks += 1;
+                    }
+                    if progress.ticks >= capture_ticks {
+                        self.territory
+                            .pending
+                            .insert(region_id, PendingTransition::Capture(team));
+                    }
+                }
+                _ => {
+                    // Both teams present: progress frozen (untouched), and a
+                    // Contested transition is scheduled unless already so.
+                    if self.territory.control_of(region_id) != RegionControl::Contested {
+                        self.territory
+                            .pending
+                            .insert(region_id, PendingTransition::Contested);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Applies scheduled control transitions (called in
+    /// `Phase::UpdateTerritorySupplyVisibility`, ADR-0006 §2): captures set
+    /// `Controlled`, reset progress, and emit `RegionCaptured`; contested
+    /// transitions set `Contested`. Applied in ascending region-id order so
+    /// simultaneous transitions are deterministically ordered.
+    pub fn apply_control_transitions(&mut self, tick: u64) {
+        let pending: Vec<(RegionId, PendingTransition)> = self
+            .territory
+            .pending
+            .iter()
+            .map(|(id, transition)| (*id, *transition))
+            .collect();
+        for (region_id, transition) in pending {
+            match transition {
+                PendingTransition::Capture(team) => {
+                    self.territory
+                        .control
+                        .insert(region_id, RegionControl::Controlled(team));
+                    self.territory.progress.remove(&region_id);
+                    self.events.push(BattleEvent::RegionCaptured {
+                        region: region_id,
+                        team,
+                        tick,
+                    });
+                }
+                PendingTransition::Contested => {
+                    self.territory
+                        .control
+                        .insert(region_id, RegionControl::Contested);
+                }
+            }
+        }
+        self.territory.pending.clear();
+    }
+
+    /// The control state of a region (absent means neutral).
+    #[must_use]
+    pub fn region_control(&self, id: RegionId) -> RegionControl {
+        self.territory.control_of(id)
+    }
+
+    /// Machine-readable region state query (ADR-0006 §6).
+    #[must_use]
+    pub fn region_state(&self, id: RegionId) -> Option<RegionStateView> {
+        self.region_graph.region(id)?;
+        let progress = self.territory.progress_of(id);
+        Some(RegionStateView {
+            control: self.territory.control_of(id),
+            capture_progress: progress.ticks,
+            leading_team: progress.leading_team,
+        })
+    }
+
+    /// Machine-readable region neighbor query (ADR-0006 §6): strategic
+    /// adjacency only, ascending ids; never implies movement reachability.
+    #[must_use]
+    pub fn region_neighbors(&self, id: RegionId) -> Vec<RegionId> {
+        self.region_graph.neighbors(id)
+    }
+
+    /// Derived front-line query (ADR-0006 §3): edges whose endpoints are
+    /// controlled by different teams, or where either endpoint is contested.
+    /// Derived on demand from authoritative control state — never stored.
+    #[must_use]
+    pub fn front_edges(&self) -> Vec<(RegionId, RegionId)> {
+        self.region_graph
+            .sorted_edges()
+            .iter()
+            .filter(|edge| {
+                let a = self.territory.control_of(edge.a);
+                let b = self.territory.control_of(edge.b);
+                let contested = a == RegionControl::Contested || b == RegionControl::Contested;
+                let enemies = match (a, b) {
+                    (RegionControl::Controlled(team_a), RegionControl::Controlled(team_b)) => {
+                        team_a != team_b
+                    }
+                    _ => false,
+                };
+                contested || enemies
+            })
+            .map(|edge| crate::territory::ordered_pair(edge.a, edge.b))
+            .collect()
     }
 
     /// Enables/disables the autonomous stance (issue #64): units without a
@@ -661,6 +838,8 @@ impl BattleWorld {
     /// Writes the canonical battle state (system state hooks).
     pub fn write_state(&self, sink: &mut dyn CanonicalSink) {
         self.roster_digest.write_canonical(sink);
+        self.region_graph_digest.write_canonical(sink);
+        self.territory.write_canonical(sink);
         self.teams
             .iter()
             .copied()
@@ -677,7 +856,8 @@ impl BattleWorld {
         self.autonomous.write_canonical(sink);
     }
 
-    /// Restores canonical battle state, validating the roster digest.
+    /// Restores canonical battle state, validating the roster and region
+    /// graph content digests.
     pub fn restore_state(
         &mut self,
         reader: &mut CanonicalReader<'_>,
@@ -686,6 +866,11 @@ impl BattleWorld {
         if roster_digest != self.roster_digest {
             return Err(CanonicalError::InvalidState("roster digest mismatch"));
         }
+        let region_graph_digest = Digest::read_canonical(reader)?;
+        if region_graph_digest != self.region_graph_digest {
+            return Err(CanonicalError::InvalidState("region graph digest mismatch"));
+        }
+        self.territory = TerritoryState::read_canonical(reader)?;
         let teams: Vec<u64> = CanonicalDecode::read_canonical(reader)?;
         self.teams = teams.into_iter().collect();
         self.movement.restore_state(reader)?;

@@ -55,6 +55,8 @@ Capture rule, evaluated **every tick** in the `ApplyDamageAndDeath` phase (where
 3. **Both actors present:** state is `Contested`; progress is frozen (no increment, no reset).
 4. **No units present:** progress and `leading_actor` are unchanged (no decay — see Alternatives).
 
+`Contested` persists until a capture completes: sole presence afterwards resumes progress from the frozen value toward `Controlled` (implementation semantics confirmed in issue #106).
+
 Control-state transitions are applied in the `UpdateTerritorySupplyVisibility` phase so that all territory facts for a tick are visible to later phases consistently. All counters are tick-based integers; no wall-clock, no RNG (ADR-0001).
 
 ### 3. Front lines: derived, never stored
@@ -74,7 +76,7 @@ A front line is a **derived query result**, recomputed on demand from authoritat
 
 - All runtime state above (control, capture progress, leading actor, supply status incl. reason codes) is **authoritative canonical state**: encoded in checkpoints/snapshots (§13.3), covered by per-tick hashes, and replayed identically. Adding it bumps `SIMULATION_SCHEMA_VERSION` when implemented (replay-visible versioned transition, ADR-0009 §4).
 - Front lines and any visualization aggregates are **derived caches**: rebuilt from authoritative state, excluded from the canonical encoding, never consulted for an outcome (ADR-0009 §3).
-- Systems register in the existing empty phase slots with explicit `(phase, order)` keys and manifest cadences: capture progress in `ApplyDamageAndDeath` (cadence 1), control transitions and supply recomputation in `UpdateTerritorySupplyVisibility` (cadence 20 placeholder). No schedule reordering is needed or permitted without an ADR.
+- Systems register in the existing empty phase slots with explicit `(phase, order)` keys and manifest cadences: capture progress in `ApplyDamageAndDeath` (cadence 1), control transitions in `UpdateTerritorySupplyVisibility` (cadence 1 — same-tick application per §2, so a capture completed at tick N is visible to every later phase of tick N; issue #106), and supply recomputation in `UpdateTerritorySupplyVisibility` (cadence 20 placeholder plus capture-event invalidation, #107). No schedule reordering is needed or permitted without an ADR.
 - Performance budget: full recomputation per cadence tick over the region graph is acceptable while maps have tens of regions and hundreds of route edges (trivial graph search, no per-unit work). Incremental graph updates are the designed follow-on if #116-scale maps invalidate this budget — the model already exposes the invalidation triggers (region capture events) that incremental updates need.
 
 ### 6. Queries and debug visualization

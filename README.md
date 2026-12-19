@@ -9,10 +9,11 @@ The current graphical renderer is still an early presentation prototype. It uses
 - Deterministic fixed-tick, CPU-authoritative simulation that runs without a window or graphics device.
 - A* navigation on the Crossing map, basic local movement/avoidance, command ingress, combat, destruction, and autonomous opponent behavior.
 - Canonical state hashing, in-memory snapshot/restore, and deterministic replay of the same-build scenario.
+- Strategic region graph with deterministic capture/contest, typed ownership-transition events, derived front lines, and machine-readable region queries (M2 territory slice, ADR-0006 / #106).
 - Graphical battle mode with basic unit selection, camera pan/zoom, Attack/AttackMove commands, command queue append/cancel, health bars, selection rings, and order markers.
 - Windows/Linux CI for formatting, Clippy, tests, workspace builds, headless smoke, dependency audit, and secret scanning.
 
-The larger operational RTS systems (territory, supply, economy, production, formations, fog of war, and skirmish AI) are planned but not yet implemented. See [RtsEngineDoc.md](RtsEngineDoc.md) and the [open issues](https://github.com/Ner0nimo/Phalanx/issues).
+The larger operational RTS systems are being built in M2: territory capture is implemented (#106, ADR-0006); supply, economy, production, buildings, formations, fog of war, and skirmish AI remain planned (#107–#113). See [RtsEngineDoc.md](RtsEngineDoc.md) and the [open issues](https://github.com/Ner0nimo/Phalanx/issues).
 
 ## Requirements
 
