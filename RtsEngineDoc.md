@@ -10,7 +10,7 @@ This document is both a game-design direction and an engineering contract for hu
 
 **Reading guide — stable contracts vs provisional design (issue #31):**
 
-- **[Stable contract]** — binding, validated architecture: §3 invariants, the §6 simulation model and §6.1 phase schedule, the internal command-ingress contract in §12, replay/hash contracts in §13.2–§13.3, and the process gates in §15–§17. Accepted ADRs are ADR-0001…ADR-0004, ADR-0009, and ADR-0010. Durable savegames and the external agent/editor protocol are not yet implemented.
+- **[Stable contract]** — binding, validated architecture: §3 invariants, the §6 simulation model and §6.1 phase schedule, the internal command-ingress contract in §12, replay/hash contracts in §13.2–§13.3, and the process gates in §15–§17. Accepted ADRs are ADR-0001…ADR-0004, ADR-0006, ADR-0009, and ADR-0010. Durable savegames and the external agent/editor protocol are not yet implemented.
 - **[Provisional]** — subsystem design the M1 vertical slice has not yet validated. Each provisional section names the milestone/issue that will validate it. Do not treat these as implementation commitments.
 - **[Deferred]** — explicitly out of scope for the current milestone; listed so it is not mistaken for planned work.
 - §18 milestones are the implementation baseline. **M1's exit criteria passed on 2026-12-18 (see §18); M2 is the immediate baseline.**
@@ -427,7 +427,7 @@ Provide editor overlays and machine-readable queries for nav cells/regions and m
 
 ## 8. Territory, supply, and operational warfare
 
-*[Provisional] — M1 is complete (2026-12-18); the minimal M2 rules are proposed in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) (pending acceptance) and implemented by #106/#107; validated by the M2 exit criteria.*
+*[Provisional] — M1 is complete (2026-12-18); the minimal M2 rules are defined in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) (accepted 2026-12-18) and implemented by #106/#107; validated by the M2 exit criteria.*
 
 ### 8.1 Region graph
 
@@ -435,7 +435,7 @@ Maps may define a region graph independently of the movement grid. Nodes represe
 
 The region graph must not be treated as a substitute for actual pathfinding. Strategic adjacency does not guarantee a unit can physically traverse the terrain.
 
-The minimal M2 region-graph schema (circle regions, versioned static map content, adjacency edges with a supply-route flag) and capture rule (timed progress without decay) are proposed in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) §1–§2.
+The minimal M2 region-graph schema (circle regions, versioned static map content, adjacency edges with a supply-route flag) and capture rule (timed progress without decay) are defined in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) §1–§2.
 
 ### 8.2 Control and front lines
 
@@ -449,7 +449,7 @@ Represent supply infrastructure and routes as a graph or graph-like network with
 
 Supply must have a defined gameplay effect before being enabled: for example, reinforcement availability, production throughput, unit effectiveness, or resource delivery. Avoid adding a purely decorative supply overlay.
 
-The minimal M2 supply rule (binary reachability over controlled route edges + bottleneck capacity, with reinforcement-delivery gating as the gameplay effect) is proposed in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) §4.
+The minimal M2 supply rule (binary reachability over controlled route edges + bottleneck capacity, with reinforcement-delivery gating as the gameplay effect) is defined in [ADR-0006](docs/adr/0006-territory-and-supply-model.md) §4.
 
 ### 8.4 Reinforcement and production flow
 
@@ -813,7 +813,7 @@ ADR index (remaining entries are created as their decisions land):
 - [0003-ecs-selection.md](docs/adr/0003-ecs-selection.md) (accepted as an initial spike selection; production commitment deferred to M3 validation)
 - [0004-rendering-backend.md](docs/adr/0004-rendering-backend.md) (accepted for the production prototype; headed GPU validation is a recorded follow-up)
 - 0005-navigation-and-formation-model.md *(planned; #110, #114, #115 — file does not exist yet)*
-- [0006-territory-and-supply-model.md](docs/adr/0006-territory-and-supply-model.md) (proposed; minimal M2 region-control and supply rules answering #14, #15, to be implemented by #106, #107)
+- [0006-territory-and-supply-model.md](docs/adr/0006-territory-and-supply-model.md) (accepted 2026-12-18; minimal M2 region-control and supply rules answering #14, #15, implemented by #106, #107)
 - 0007-map-and-save-format.md *(planned; #118, #120 — file does not exist yet)*
 - 0008-agent-command-protocol.md *(planned; #121 — file does not exist yet)*
 - [0009-phase-schedule-cadence-and-access.md](docs/adr/0009-phase-schedule-cadence-and-access.md) (accepted; phase-ordering invariants justified by real systems, deterministic system cadence, access contract and deferred parallel path)
@@ -940,8 +940,8 @@ These are intentionally open and must be resolved with prototypes, design tests,
 
 - Final setting, factions, unit roster, and visual identity.
 - Exact resource model and strategic value of regions.
-- Exact supply rules and degree of logistics simulation — minimal rule proposed in ADR-0006 §4 (pending acceptance); deeper logistics simulation remains open.
-- Capture/control rules and front-line presentation — minimal capture rule proposed in ADR-0006 §2–§3 (pending acceptance); front-line presentation remains open (#117).
+- Exact supply rules and degree of logistics simulation — minimal rule decided in ADR-0006 §4 (accepted 2026-12-18); deeper logistics simulation remains open.
+- Capture/control rules and front-line presentation — minimal capture rule decided in ADR-0006 §2–§3 (accepted 2026-12-18); front-line presentation remains open (#117).
 - Final tick rate and numeric representation.
 - Cross-platform determinism target.
 - wgpu vs ash.
